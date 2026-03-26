@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Wandercraft – Quote Generator</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+<style>
+  :root{--wc-blue:#002060;--wc-blue-light:#1a3a80;--wc-green:#37561f;--wc-pale:#f0f4ff;}
+  body{background:#f5f6fa;font-size:14px;}
+  .navbar{background:var(--wc-blue)!important;}
+  .navbar-brand img{height:28px;filter:brightness(10);}
+  .card{border:none;border-radius:10px;box-shadow:0 2px 12px rgba(0,32,96,.09);}
+  .card-header{background:var(--wc-blue);color:#fff;border-radius:10px 10px 0 0!important;font-weight:600;font-size:.95rem;}
+  .card-header .bi{margin-right:6px;}
+  .section-badge{background:var(--wc-blue);color:#fff;font-size:.7rem;padding:2px 8px;border-radius:20px;margin-right:6px;font-weight:600;}
+  .btn-generate{background:var(--wc-blue);color:#fff;font-weight:700;font-size:1rem;padding:12px 40px;border-radius:8px;border:none;transition:background .2s;}
+  .btn-generate:hover{background:var(--wc-blue-light);color:#fff;}
+  .btn-generate:disabled{opacity:.6;}
+  .form-label{font-weight:500;color:#333;}
+  .form-control:focus,.form-select:focus{border-color:var(--wc-blue);box-shadow:0 0 0 .2rem rgba(0,32,96,.15);}
+  .conditional{display:none;}
+  .price-badge{background:var(--wc-pale);color:var(--wc-blue);border-radius:6px;padding:3px 10px;font-weight:700;font-size:.88rem;}
+  .total-preview{background:var(--wc-blue);color:#fff;border-radius:8px;padding:12px 18px;}
+  .total-preview .label{font-size:.8rem;opacity:.8;}
+  .total-preview .amount{font-size:1.4rem;font-weight:700;}
+  .spinner-border{width:1.1rem;height:1.1rem;border-width:2px;}
+  textarea.form-control{resize:vertical;}
+  .rep-card{border:2px solid #dee2e6;border-radius:8px;padding:10px 14px;cursor:pointer;transition:border .15s,background .15s;}
+  .rep-card:hover{border-color:var(--wc-blue);background:var(--wc-pale);}
+  .rep-card.selected{border-color:var(--wc-blue);background:var(--wc-pale);}
+  .rep-card .name{font-weight:600;color:var(--wc-blue);}
+  .rep-card .sub{font-size:.8rem;color:#666;}
+  #toast-container{position:fixed;bottom:20px;right:20px;z-index:9999;}
+</style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-dark px-4 py-2">
+  <span class="navbar-brand d-flex align-items-center gap-2">
+    <img src="/static/logo.png" alt="Wandercraft"/>
+    <span class="text-white-50" style="font-size:.8rem;margin-top:2px;">Quote Generator</span>
+  </span>
+  <span id="serverStatus" class="badge bg-secondary ms-auto" style="font-size:.75rem;">
+    <span class="spinner-border spinner-border-sm me-1" style="width:.6rem;height:.6rem;"></span>Connecting…
+  </span>
+</nav>
+
+<div class="container-fluid py-4" style="max-width:900px;">
+
+  <div class="mb-3">
+    <h5 class="mb-0 fw-bold" style="color:var(--wc-blue)">New Quote</h5>
+    <small class="text-muted">Fill in the sections below, then click Generate PDF.</small>
+  </div>
+
+  <form id="quoteForm">
+
+  <!-- ── STEP 1 : Quote type ────────────────────────────────────────── -->
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-file-earmark-text"></i> Quote Type</div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Purchasing Mechanism</label>
+          <select id="quoteType" class="form-select" onchange="onQuoteType()">
+            <option value="capital_purchase">Capital Purchase</option>
+            <option value="leasing">Leasing</option>
+            <option value="rental">Rental</option>
+            <option value="services_only">Services Only</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Date</label>
+          <input type="date" id="quoteDate" class="form-control" value="">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Validity (months)</label>
+          <input type="number" id="validity" class="form-control" value="3" min="1">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STEP 2 : Customer info ─────────────────────────────────────── -->
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-building"></i> Customer / Partner</div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Partner / Institution Name <span class="text-danger">*</span></label>
+          <input type="text" id="partnerName" class="form-control" placeholder="e.g. Spaulding Rehabilitation Hospital">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Address</label>
+          <textarea id="partnerAddress" class="form-control" rows="2" placeholder="Street, City, State, ZIP"></textarea>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">CNPJ (optional)</label>
+          <input type="text" id="partnerCnpj" class="form-control" placeholder="56.577.059/0001-00">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">State Registration (optional)</label>
+          <input type="text" id="partnerStateReg" class="form-control">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Municipal Registration (optional)</label>
+          <input type="text" id="partnerMunReg" class="form-control">
+        </div>
+        <hr class="my-1"/>
+        <div class="col-md-4">
+          <label class="form-label">Contact Name</label>
+          <input type="text" id="contactName" class="form-control" placeholder="Full name">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Contact Title</label>
+          <input type="text" id="contactTitle" class="form-control" placeholder="e.g. Director of PT">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Contact Email</label>
+          <input type="email" id="contactEmail" class="form-control">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Contact Phone</label>
+          <input type="text" id="contactPhone" class="form-control">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STEP 3 : Equipment ─────────────────────────────────────────── -->
+  <div id="equipmentSection" class="card mb-3">
+    <div class="card-header"><i class="bi bi-robot"></i> Equipment – Atalante X</div>
+    <div class="card-body">
+
+      <!-- Capital Purchase fields -->
+      <div id="cpFields">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Number of Devices</label>
+            <input type="number" id="numDevices" class="form-control" value="1" min="1" max="10" oninput="updateTotals()">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Unit Price (USD)</label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>
+              <input type="number" id="unitPrice" class="form-control" value="205000" oninput="updateTotals()">
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Discount (USD)</label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>
+              <input type="number" id="discount" class="form-control" value="0" oninput="updateTotals()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rental / Leasing fields -->
+      <div id="rentalFields" class="conditional">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Monthly Rate (USD)</label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>
+              <input type="number" id="monthlyRate" class="form-control" value="7000" oninput="updateTotals()">
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Discounted Rate (optional)</label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>
+              <input type="number" id="discountedRate" class="form-control" placeholder="Leave blank if none" oninput="updateTotals()">
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Duration (months)</label>
+            <input type="number" id="durationMonths" class="form-control" value="12" oninput="updateTotals()">
+          </div>
+          <div class="col-md-6" id="leasingFields" style="display:none">
+            <label class="form-label">End-of-Lease Purchase Option (USD)</label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>
+              <input type="number" id="residualValue" class="form-control" value="1">
+            </div>
+          </div>
+          <div class="col-12" id="postRentalToggle">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="postRentalPurchase" checked onchange="updateTotals()">
+              <label class="form-check-label" for="postRentalPurchase">Include Post-Rental Capital Purchase option</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── STEP 4 : Services ──────────────────────────────────────────── -->
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-tools"></i> Services</div>
+    <div class="card-body">
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-5">
+          <label class="form-label">Service Type</label>
+          <select id="serviceType" class="form-select" onchange="onServiceType()">
+            <option value="none">No Service</option>
+            <option value="tier1_us">Tier 1 US – Annual (on-site clinical support)</option>
+            <option value="tier1_remote">Tier 1 Remote – Annual (remote clinical support)</option>
+            <option value="tier2_annual">Tier 2 – Annual (maintenance only)</option>
+            <option value="adhoc">Ad-Hoc Repair / One-Time Intervention</option>
+          </select>
+        </div>
+
+        <!-- Annual service options -->
+        <div id="annualSvcFields" class="col-md-7 conditional">
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label">Price / Year (USD)</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" id="svcPrice" class="form-control" value="25000" oninput="updateTotals()">
+              </div>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Duration (years)</label>
+              <input type="number" id="svcDurationYears" class="form-control" value="1" min="1" max="10" oninput="updateTotals()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ad-hoc fields -->
+      <div id="adhocFields" class="conditional">
+        <div class="row g-3">
+          <div class="col-md-8">
+            <label class="form-label">Service Description</label>
+            <textarea id="adhocDesc" class="form-control" rows="3"
+              placeholder="e.g. One-time intervention including a half-term maintenance visit for both devices, along with the update of the device certificate (2 days on site). All required parts and travel costs are included."></textarea>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Total Price (USD)</label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>
+              <input type="number" id="adhocPrice" class="form-control" value="6500" oninput="updateTotals()">
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Scope Exclusions / Clarifications (optional)</label>
+            <textarea id="adhocExcludes" class="form-control" rows="2"
+              placeholder="e.g. This intervention does not include the device upgrade with new features.&#10;The full-term maintenance (4–6 months later) takes double the on-site time."></textarea>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── STEP 5 : Training & Installation ──────────────────────────── -->
+  <div id="trainingInstSection" class="card mb-3">
+    <div class="card-header"><i class="bi bi-mortarboard"></i> Training &amp; Installation</div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-12">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="includeTraining" checked onchange="onTrainingToggle()">
+            <label class="form-check-label" for="includeTraining"><b>Include Initial Training</b></label>
+          </div>
+        </div>
+        <div id="trainingFields" class="col-12">
+          <div class="row g-2">
+            <div class="col-md-4">
+              <label class="form-label">Number of Therapists</label>
+              <select id="numTherapists" class="form-select" onchange="onTherapistSelect()">
+                <option value="2">2 therapists – $6,000</option>
+                <option value="4">4 therapists – $8,000</option>
+                <option value="6" selected>6 therapists – $10,000</option>
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Training Price (USD)</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" id="trainingPrice" class="form-control" value="10000" oninput="updateTotals()">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 mt-2">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="includeInstallation" checked onchange="updateTotals()">
+            <label class="form-check-label" for="includeInstallation"><b>Include Installation &amp; Shipping</b> – <span class="price-badge">$5,000</span></label>
+          </div>
+        </div>
+        <div id="installPriceRow" class="col-md-4 mt-1">
+          <label class="form-label">Installation Price (USD)</label>
+          <div class="input-group">
+            <span class="input-group-text">$</span>
+            <input type="number" id="installPrice" class="form-control" value="5000" oninput="updateTotals()">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STEP 6 : Payment Terms ─────────────────────────────────────── -->
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-cash-stack"></i> Payment Terms</div>
+    <div class="card-body">
+      <textarea id="paymentTerms" class="form-control" rows="3"
+        placeholder="e.g. 40% to be paid 30 days after contract signature, while the remainder 60% to be paid at exoskeleton delivery."></textarea>
+      <small class="text-muted">Leave blank to omit from quote.</small>
+    </div>
+  </div>
+
+  <!-- ── STEP 7 : Sales Rep ─────────────────────────────────────────── -->
+  <div class="card mb-4">
+    <div class="card-header"><i class="bi bi-person-badge"></i> Sales Representative</div>
+    <div class="card-body">
+      <div class="row g-2" id="repCards">
+        <div class="text-muted small ps-2">Loading reps…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Total preview + Generate ─────────────────────────────────── -->
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-5">
+    <div class="total-preview" style="min-width:200px;">
+      <div class="label">Estimated Year 1 Total</div>
+      <div class="amount" id="totalPreview">$—</div>
+    </div>
+    <button type="button" class="btn btn-generate" onclick="generatePDF()">
+      <span id="btnText"><i class="bi bi-file-earmark-arrow-down me-2"></i>Generate PDF</span>
+      <span id="btnSpinner" style="display:none"><span class="spinner-border me-2"></span>Generating…</span>
+    </button>
+  </div>
+
+  </form><!-- end form -->
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script>
+// ── Reps data (loaded from server) ───────────────────────────────────────────
+let REPS = [];
+let selectedRepIdx = 0;
+
+async function loadReps() {
+  try {
+    const r = await fetch("/reps");
+    if (!r.ok) throw new Error();
+    REPS = await r.json();
+    const container = document.getElementById("repCards");
+    container.innerHTML = "";
+    REPS.forEach((rep, idx) => {
+      container.innerHTML += `
+        <div class="col-md-4">
+          <div class="rep-card ${idx===0?'selected':''}" data-idx="${idx}" onclick="selectRep(this,${idx})">
+            <div class="name">${rep.name}</div>
+            <div class="sub">${rep.title}</div>
+            <div class="sub">${rep.email}</div>
+            ${rep.phone ? `<div class="sub">${rep.phone}</div>` : ''}
+          </div>
+        </div>`;
+    });
+  } catch(_) {
+    // Server not reachable - reps will be empty, error shown via badge
+  }
+}
+
+// ── Training presets ──────────────────────────────────────────────────────────
+const TRAINING_PRICES = {2: 6000, 4: 8000, 6: 10000};
+
+// ── Server status ping ────────────────────────────────────────────────────────
+async function checkServer() {
+  const badge = document.getElementById("serverStatus");
+  try {
+    const r = await fetch("/reps");
+    if (r.ok) {
+      badge.className = "badge bg-success ms-auto";
+      badge.innerHTML = "<i class='bi bi-circle-fill me-1' style='font-size:.5rem'></i>Server running";
+    } else { throw new Error(); }
+  } catch(_) {
+    badge.className = "badge bg-danger ms-auto";
+    badge.innerHTML = "<i class='bi bi-exclamation-circle me-1'></i>Server not reachable — open START.bat";
+  }
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+window.onload = () => {
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById("quoteDate").value = today;
+  onQuoteType();
+  onServiceType();
+  updateTotals();
+  checkServer();
+  loadReps();
+  setInterval(checkServer, 10000); // re-check every 10s
+};
+
+function selectRep(el, idx) {
+  document.querySelectorAll(".rep-card").forEach(c => c.classList.remove("selected"));
+  el.classList.add("selected");
+  selectedRepIdx = idx;
+}
+
+function onQuoteType() {
+  const qt = document.getElementById("quoteType").value;
+  const isCap     = qt === "capital_purchase";
+  const isRental  = qt === "rental";
+  const isLeasing = qt === "leasing";
+  const isSvcOnly = qt === "services_only";
+
+  document.getElementById("equipmentSection").style.display = isSvcOnly ? "none" : "";
+  document.getElementById("trainingInstSection").style.display = isSvcOnly ? "none" : "";
+  document.getElementById("cpFields").style.display     = isCap ? "" : "none";
+  document.getElementById("rentalFields").style.display = (isRental||isLeasing) ? "" : "none";
+  document.getElementById("leasingFields").style.display = isLeasing ? "" : "none";
+  document.getElementById("postRentalToggle").style.display = isRental ? "" : "none";
+
+  // Default payment terms
+  const ptEl = document.getElementById("paymentTerms");
+  if (isCap || isLeasing) {
+    ptEl.placeholder = "e.g. 40% to be paid 30 days after contract signature, while the remainder 60% to be paid at exoskeleton delivery.";
+    if (!ptEl.value) ptEl.value = "40% to be paid 30 days after contract signature, while the remainder 60% to be paid at exoskeleton delivery.";
+  } else if (isRental) {
+    ptEl.placeholder = "e.g. Invoices will be issued on the first business day of each month and shall be payable in full within 30 days.";
+    if (!ptEl.value) ptEl.value = "Invoices will be issued on the first business day of each month and shall be payable in full within 30 (thirty) days of the invoice date.";
+  } else {
+    ptEl.placeholder = "e.g. Full payment is due prior to the intervention.";
+    ptEl.value = "";
+  }
+  updateTotals();
+}
+
+function onServiceType() {
+  const st = document.getElementById("serviceType").value;
+  const isAnnual = ["tier1_us","tier1_remote","tier2_annual"].includes(st);
+  document.getElementById("annualSvcFields").style.display = isAnnual ? "" : "none";
+  document.getElementById("adhocFields").style.display = st==="adhoc" ? "" : "none";
+  if (st==="tier1_us" || st==="tier1_remote") document.getElementById("svcPrice").value = 25000;
+  if (st==="tier2_annual") document.getElementById("svcPrice").value = 17000;
+  updateTotals();
+}
+
+function onTrainingToggle() {
+  const on = document.getElementById("includeTraining").checked;
+  document.getElementById("trainingFields").style.display = on ? "" : "none";
+  updateTotals();
+}
+
+function onTherapistSelect() {
+  const v = document.getElementById("numTherapists").value;
+  if (v !== "custom") document.getElementById("trainingPrice").value = TRAINING_PRICES[parseInt(v)] || 10000;
+  updateTotals();
+}
+
+function n(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function b(id) { return document.getElementById(id).checked; }
+function v(id) { return document.getElementById(id).value; }
+
+function updateTotals() {
+  const qt = v("quoteType");
+  let total = 0;
+
+  if (qt === "capital_purchase") {
+    total += n("unitPrice") * n("numDevices") - n("discount");
+    if (b("includeTraining")) total += n("trainingPrice");
+    const st = v("serviceType");
+    if (["tier1_us","tier1_remote","tier2_annual"].includes(st)) total += n("svcPrice");
+    if (b("includeInstallation")) total += n("installPrice");
+
+  } else if (qt === "rental") {
+    const rate = n("discountedRate") || n("monthlyRate");
+    total += rate * n("durationMonths");
+    if (b("includeTraining")) total += n("trainingPrice");
+    if (b("includeInstallation")) total += n("installPrice");
+
+  } else if (qt === "leasing") {
+    total += n("monthlyRate"); // first month
+    if (b("includeTraining")) total += n("trainingPrice");
+    if (b("includeInstallation")) total += n("installPrice");
+    const st = v("serviceType");
+    if (["tier1_us","tier1_remote","tier2_annual"].includes(st)) total += n("svcPrice");
+
+  } else if (qt === "services_only") {
+    const st = v("serviceType");
+    if (st==="adhoc") total = n("adhocPrice");
+    else if (st==="tier1_annual"||st==="tier2_annual") total = n("svcPrice");
+  }
+
+  document.getElementById("totalPreview").textContent =
+    total ? "$" + total.toLocaleString("en-US") : "$—";
+}
+
+function showToast(msg, type="danger") {
+  const el = document.createElement("div");
+  el.className = `alert alert-${type} alert-dismissible shadow`;
+  el.style.minWidth = "260px";
+  el.innerHTML = `${msg}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+  document.getElementById("toast-container").appendChild(el);
+  setTimeout(() => el.remove(), 5000);
+}
+
+function buildPayload() {
+  const qt  = v("quoteType");
+  const st  = v("serviceType");
+
+  // format date for display
+  const rawDate = v("quoteDate");
+  const [y,m,d] = rawDate.split("-");
+  const dispDate = `${m}/${d}/${y}`;
+
+  const rep = REPS[selectedRepIdx];
+
+  const payload = {
+    quote_type:      qt,
+    date:            dispDate,
+    currency:        "USD",
+    validity_months: parseInt(v("validity")) || 3,
+    partner: {
+      name:      v("partnerName"),
+      address:   v("partnerAddress"),
+      cnpj:      v("partnerCnpj"),
+      state_reg: v("partnerStateReg"),
+      mun_reg:   v("partnerMunReg"),
+    },
+    contact: {
+      name:  v("contactName"),
+      title: v("contactTitle"),
+      email: v("contactEmail"),
+      phone: v("contactPhone"),
+    },
+    rep: rep,
+    payment_terms: v("paymentTerms"),
+    support: { type: st },
+  };
+
+  if (st === "tier1_annual" || st === "tier2_annual") {
+    payload.support.price          = n("svcPrice");
+    payload.support.duration_years = parseInt(v("svcDurationYears")) || 1;
+  }
+  if (st === "adhoc") {
+    payload.support.description = v("adhocDesc");
+    payload.support.price       = n("adhocPrice");
+    payload.support.excludes    = v("adhocExcludes");
+  }
+
+  if (qt !== "services_only") {
+    payload.training = {
+      include:         b("includeTraining"),
+      num_therapists:  parseInt(v("numTherapists")) || 6,
+      price:           n("trainingPrice"),
+    };
+    payload.installation = {
+      include: b("includeInstallation"),
+      price:   n("installPrice"),
+    };
+  }
+
+  if (qt === "capital_purchase") {
+    payload.equipment = {
+      num_devices: parseInt(v("numDevices")) || 1,
+      unit_price:  n("unitPrice"),
+      discount:    n("discount"),
+    };
+  } else if (qt === "rental") {
+    const dr = n("discountedRate");
+    payload.equipment = {
+      monthly_rate:          n("monthlyRate"),
+      discounted_rate:       dr || null,
+      duration_months:       parseInt(v("durationMonths")) || 12,
+      post_rental_purchase:  b("postRentalPurchase"),
+      unit_price:            205000,
+    };
+  } else if (qt === "leasing") {
+    payload.equipment = {
+      monthly_rate:    n("monthlyRate"),
+      duration_months: parseInt(v("durationMonths")) || 36,
+      residual_value:  n("residualValue"),
+    };
+  }
+
+  return payload;
+}
+
+async function generatePDF() {
+  const partner = v("partnerName").trim();
+  if (!partner) { showToast("⚠️ Please enter a Partner / Institution name before generating."); return; }
+
+  document.getElementById("btnText").style.display    = "none";
+  document.getElementById("btnSpinner").style.display = "";
+
+  try {
+    const payload = buildPayload();
+
+    let resp;
+    try {
+      resp = await fetch("/generate", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload),
+      });
+    } catch(networkErr) {
+      // Server not reachable at all
+      throw new Error(
+        "Cannot reach the server. Make sure START.bat is running and the " +
+        "black command window is still open. Then refresh this page and try again."
+      );
+    }
+
+    if (!resp.ok) {
+      let msg = `Server error (${resp.status})`;
+      try {
+        const err = await resp.json();
+        msg = err.error || msg;
+      } catch(_) {}
+      throw new Error(msg);
+    }
+
+    const contentType = resp.headers.get("content-type") || "";
+    if (!contentType.includes("pdf")) {
+      const text = await resp.text();
+      throw new Error("Unexpected response from server. Check the command window for details.\n\n" + text.slice(0,300));
+    }
+
+    const blob = await resp.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement("a");
+    a.href     = url;
+    a.download = `Quote_${partner.replace(/\s+/g,"_")}_${v("quoteDate")}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("<i class='bi bi-check-circle me-1'></i> PDF downloaded successfully!", "success");
+
+  } catch(e) {
+    showToast("<i class='bi bi-exclamation-triangle me-1'></i> " + e.message, "danger");
+    console.error("PDF generation error:", e);
+  } finally {
+    document.getElementById("btnText").style.display    = "";
+    document.getElementById("btnSpinner").style.display = "none";
+  }
+}
+</script>
+</body>
+</html>

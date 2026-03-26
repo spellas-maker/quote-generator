@@ -1,0 +1,56 @@
+======================================================
+  WANDERCRAFT QUOTE GENERATOR — HOW TO SHARE WITH TEAM
+======================================================
+
+────────────────────────────────────────────────────
+OPTION A — SAME OFFICE (quick, no account needed)
+────────────────────────────────────────────────────
+1. On YOUR computer, double-click START.bat (keep the window open)
+2. Find your computer's IP address:
+   - Press Windows + R → type "cmd" → press Enter
+   - Type:  ipconfig
+   - Look for "IPv4 Address" — e.g. 192.168.1.45
+3. Tell your team to open their browser and go to:
+      http://192.168.1.45:5050
+   (replace with your actual IP)
+
+Note: only works while your computer & START.bat are running,
+and all users must be on the same Wi-Fi/network.
+
+
+────────────────────────────────────────────────────
+OPTION B — CLOUD (always available, any location)
+────────────────────────────────────────────────────
+Deploy for free on Railway.app — takes ~5 minutes:
+
+STEP 1: Create a free GitHub account (if you don't have one)
+  → https://github.com/signup
+
+STEP 2: Create a new repository on GitHub
+  → https://github.com/new
+  - Name it: wandercraft-quote-generator
+  - Set to PRIVATE
+  - Click "Create repository"
+
+STEP 3: Upload all the files in this folder to GitHub
+  - On the repository page, click "uploading an existing file"
+  - Drag ALL files from this folder (app.py, pdf_generator.py,
+    Procfile, requirements.txt, runtime.txt, the static/ folder,
+    the templates/ folder)
+  - Click "Commit changes"
+
+STEP 4: Deploy on Railway
+  → https://railway.app
+  - Sign in with your GitHub account
+  - Click "New Project" → "Deploy from GitHub repo"
+  - Select wandercraft-quote-generator
+  - Railway will automatically detect and deploy it
+  - After ~2 minutes, click "Generate Domain"
+  - You get a URL like: https://wandercraft-quotes.up.railway.app
+
+STEP 5: Share that URL with your team — done!
+
+Note: Railway free tier gives 500 hours/month (more than enough
+for a small team). No credit card needed.
+
+======================================================

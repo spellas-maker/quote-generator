@@ -208,9 +208,10 @@
           <label class="form-label">Service Type</label>
           <select id="serviceType" class="form-select" onchange="onServiceType()">
             <option value="none">No Service</option>
-            <option value="tier1_us">Tier 1 US – Annual (on-site clinical support)</option>
-            <option value="tier1_remote">Tier 1 Remote – Annual (remote clinical support)</option>
-            <option value="tier2_annual">Tier 2 – Annual (maintenance only)</option>
+            <option value="tier1_us">Tier 1 US – $25K/yr (24h response, solution &lt; 1 week)</option>
+            <option value="tier1_remote">Tier 1 Remote – $25K/yr (48h response, solution &lt; 3 weeks)</option>
+            <option value="tier2_us">Tier 2 US – $17K/yr (24h response, solution &lt; 1 week)</option>
+            <option value="tier2_remote">Tier 2 Remote – $19K/yr (48h response, solution &lt; 3 weeks)</option>
             <option value="adhoc">Ad-Hoc Repair / One-Time Intervention</option>
           </select>
         </div>
@@ -441,11 +442,11 @@ function onQuoteType() {
 
 function onServiceType() {
   const st = document.getElementById("serviceType").value;
-  const isAnnual = ["tier1_us","tier1_remote","tier2_annual"].includes(st);
+  const isAnnual = ["tier1_us","tier1_remote","tier2_us","tier2_remote"].includes(st);
   document.getElementById("annualSvcFields").style.display = isAnnual ? "" : "none";
   document.getElementById("adhocFields").style.display = st==="adhoc" ? "" : "none";
-  if (st==="tier1_us" || st==="tier1_remote") document.getElementById("svcPrice").value = 25000;
-  if (st==="tier2_annual") document.getElementById("svcPrice").value = 17000;
+  const defaultPrices = {tier1_us: 25000, tier1_remote: 25000, tier2_us: 17000, tier2_remote: 19000};
+  if (defaultPrices[st]) document.getElementById("svcPrice").value = defaultPrices[st];
   updateTotals();
 }
 
@@ -473,7 +474,7 @@ function updateTotals() {
     total += n("unitPrice") * n("numDevices") - n("discount");
     if (b("includeTraining")) total += n("trainingPrice");
     const st = v("serviceType");
-    if (["tier1_us","tier1_remote","tier2_annual"].includes(st)) total += n("svcPrice");
+    if (["tier1_us","tier1_remote","tier2_us","tier2_remote"].includes(st)) total += n("svcPrice");
     if (b("includeInstallation")) total += n("installPrice");
 
   } else if (qt === "rental") {
@@ -487,7 +488,7 @@ function updateTotals() {
     if (b("includeTraining")) total += n("trainingPrice");
     if (b("includeInstallation")) total += n("installPrice");
     const st = v("serviceType");
-    if (["tier1_us","tier1_remote","tier2_annual"].includes(st)) total += n("svcPrice");
+    if (["tier1_us","tier1_remote","tier2_us","tier2_remote"].includes(st)) total += n("svcPrice");
 
   } else if (qt === "services_only") {
     const st = v("serviceType");
@@ -542,7 +543,7 @@ function buildPayload() {
     support: { type: st },
   };
 
-  if (st === "tier1_annual" || st === "tier2_annual") {
+  if (["tier1_us","tier1_remote","tier2_us","tier2_remote"].includes(st)) {
     payload.support.price          = n("svcPrice");
     payload.support.duration_years = parseInt(v("svcDurationYears")) || 1;
   }

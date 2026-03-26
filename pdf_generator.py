@@ -185,18 +185,19 @@ SVC_DESC = {
     "tier1_us": (
         "– Preventative maintenance (min. 2 on-site interventions/year, "
         "frequency based on utilization level)<br/>"
-        "– Corrective maintenance incl. repair response time 24 hours, "
+        "– Corrective maintenance incl. repair, response time 24 hours, "
         "solution under a week<br/>"
         "– Regular onsite visits to provide clinical support &amp; adoption, "
         "and remote clinical support as needed<br/>"
         "– Training of up to 2 therapists per year<br/>"
-        "– Planned software upgrades on the device"
+        "– Planned software upgrades on the device<br/>"
+        "<i>No additional fees – all parts &amp; travel included</i>"
     ),
     "tier1_remote": (
         "– Preventative maintenance incl. max 2 on-site interventions/year<br/>"
-        "– Advanced Corrective maintenance, response time 48 h, "
+        "– Corrective maintenance incl. repair, response time under 48 hours, "
         "on-site solution under 3 weeks<br/>"
-        "– Remote technical support, response time under 48 h<br/>"
+        "– Remote technical support, response time under 48 hours<br/>"
         "– Planned software upgrades on the device<br/>"
         "– Remote clinical support by a Wandercraft licensed PT<br/>"
         "– Re-training of up to 2 therapists/year &amp; "
@@ -204,13 +205,22 @@ SVC_DESC = {
         "– Onsite device operation &amp; clinical support (max 2 times/year)<br/>"
         "<i>No additional fees – all parts &amp; travel included</i>"
     ),
-    "tier2": (
+    "tier2_us": (
         "– Preventative maintenance (min. 2 on-site interventions/year, "
         "frequency based on utilization level)<br/>"
-        "– Corrective maintenance incl. repair response time 24 hours, "
-        "solution under 72 hours<br/>"
-        "– Remote clinical support as needed<br/>"
-        "– Planned software upgrades on the device"
+        "– Corrective maintenance incl. repair, response time 24 hours, "
+        "solution under a week<br/>"
+        "– Remote technical support<br/>"
+        "– Planned software upgrades on the device<br/>"
+        "<i>No additional fees – all parts &amp; travel included</i>"
+    ),
+    "tier2_remote": (
+        "– Preventative maintenance incl. max 2 on-site interventions/year<br/>"
+        "– Corrective maintenance incl. repair, response time under 48 hours, "
+        "solution under 3 weeks<br/>"
+        "– Remote technical support, response time under 48 hours<br/>"
+        "– Planned software upgrades on the device<br/>"
+        "<i>No additional fees – all parts &amp; travel included</i>"
     ),
 }
 
@@ -218,18 +228,23 @@ def _tier_label(svc_type):
     return {
         "tier1_us":     "Tier 1 (US)",
         "tier1_remote": "Tier 1 (Remote)",
-        "tier2_annual": "Tier 2",
+        "tier2_us":     "Tier 2 (US)",
+        "tier2_remote": "Tier 2 (Remote)",
     }.get(svc_type, "Tier 1")
 
-def _tier_desc(svc_type):
+def _tier_default_price(svc_type):
     return {
-        "tier1_us":     SVC_DESC["tier1_us"],
-        "tier1_remote": SVC_DESC["tier1_remote"],
-        "tier2_annual": SVC_DESC["tier2"],
-    }.get(svc_type, SVC_DESC["tier1_us"])
+        "tier1_us":     25000,
+        "tier1_remote": 25000,
+        "tier2_us":     17000,
+        "tier2_remote": 19000,
+    }.get(svc_type, 25000)
+
+def _tier_desc(svc_type):
+    return SVC_DESC.get(svc_type, SVC_DESC["tier1_us"])
 
 def _is_annual(svc_type):
-    return svc_type in ("tier1_us", "tier1_remote", "tier2_annual")
+    return svc_type in ("tier1_us", "tier1_remote", "tier2_us", "tier2_remote")
 
 def _additional_services_ref(s):
     rows = [
@@ -344,7 +359,7 @@ def _build_capital_purchase(data, story, s):
     if _is_annual(svc.get("type","")):
         st         = svc["type"]
         tier_label = _tier_label(st)
-        svc_price  = float(svc.get("price", 25000 if st != "tier2_annual" else 17000))
+        svc_price  = float(svc.get("price", _tier_default_price(st)))
         yrs        = int(svc.get("duration_years", 1))
         label_suffix = " – Yearly (Year 1)" if yrs == 1 else f" – Yearly over {yrs} years"
         story.append(_section_header("Support Services", s))
@@ -452,7 +467,7 @@ def _build_rental(data, story, s):
         net_cap    = cap_price - deduction
         st         = svc.get("type","tier1_us")
         tier_label = _tier_label(st)
-        svc_price  = float(svc.get("price", 25000 if st != "tier2_annual" else 17000))
+        svc_price  = float(svc.get("price", _tier_default_price(st)))
 
         post_rows = [
             ["Atalante X Capital Purchase Price", "", _fmt(cap_price)],
@@ -515,7 +530,7 @@ def _build_leasing(data, story, s):
     if _is_annual(svc.get("type","")):
         st         = svc["type"]
         tier_label = _tier_label(st)
-        svc_price  = float(svc.get("price", 25000 if st != "tier2_annual" else 17000))
+        svc_price  = float(svc.get("price", _tier_default_price(st)))
         story.append(Spacer(1,2*mm))
         story.append(_section_header("Annual Support Services", s))
         story.append(_service_table([[
@@ -553,7 +568,7 @@ def _build_services_only(data, story, s):
     elif _is_annual(svc.get("type","")):
         st         = svc["type"]
         tier_label = _tier_label(st)
-        svc_price  = float(svc.get("price", 25000 if st != "tier2_annual" else 17000))
+        svc_price  = float(svc.get("price", _tier_default_price(st)))
         yrs        = int(svc.get("duration_years", 1))
 
         story.append(_section_header(f"Annual Support Services – Wandercare {tier_label}", s))
